@@ -28,6 +28,9 @@ export default function ProiectCard({ proiect, onToggle, onDelete }) {
           <span className={`badge ${CLASE_BADGE[proiect.eticheta] || "badge-private"}`}>
             {ETICHETE_PROIECT[proiect.eticheta] || proiect.eticheta}
           </span>
+          {proiect.categorie_nume && (
+            <span className={styles.categorie}>{proiect.categorie_nume}</span>
+          )}
         </div>
       </div>
       <button

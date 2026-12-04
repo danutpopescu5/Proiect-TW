@@ -42,6 +42,10 @@ export function deleteProiect(id) {
     return request(`/proiecte/${id}`, { method: "DELETE" });
 }
 
+export function fetchCategorii() {
+    return request("/categorii");
+}
+
 // Aliasuri generice pentru compatibilitate
 export {
     fetchProiecte as fetchTasks,

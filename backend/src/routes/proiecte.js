@@ -1,117 +1,120 @@
 import { Router } from "express";
+import { pool } from "../db.js";
 import { parseId, valideazaProiect } from "../validation.js";
 
 const router = Router();
 
-// Etapa 9: datele stau în memorie și se pierd la repornire (Etapa 10 le mută în MariaDB)
-let proiecte = [
-  {
-    id: 1,
-    titlu: "Formula Student Balkans 2026",
-    gata: false,
-    eticheta: "Formula Student",
-    descriere:
-      "Sesiune foto completă pe circuit: probe dinamice (accelerare, skidpad, autocross) și foto oficială de echipă la boxe.",
-    locatie: "Circuit Târgu Mureș",
-    data: "15-18 Iulie 2026",
-  },
-  {
-    id: 2,
-    titlu: "Autofest Drift",
-    gata: true,
-    eticheta: "Drift",
-    descriere:
-      "Fotografii de acțiune în virajele de inițiere și cadre slow-motion din runda a 3-a a campionatului de drift.",
-    locatie: "Arena Drift Track",
-    data: "10 August 2026",
-  },
-  {
-    id: 3,
-    titlu: "Private Session",
-    gata: false,
-    eticheta: "Private",
-    descriere:
-      "Ședință foto privată pentru portofoliu client - Porsche 911 GT3 RS în lumină de apus pe serpentine.",
-    locatie: "Transfăgărășan",
-    data: "5 Septembrie 2026",
-  },
-  {
-    id: 4,
-    titlu: "Formula Student Czech Republic",
-    gata: false,
-    eticheta: "Formula Student",
-    descriere:
-      "Acoperire media completă pentru monopostul electric pe Autodrom Most.",
-    locatie: "Autodrom Most, Cehia",
-    data: "2-6 August 2026",
-  },
-  {
-    id: 5,
-    titlu: "Transilvania Motor Ring Trackday",
-    gata: true,
-    eticheta: "Drift",
-    descriere:
-      "Cadre dinamice de mare viteză și panning pe virajele rapide din sectorul 2.",
-    locatie: "Transilvania Motor Ring",
-    data: "22 Septembrie 2026",
-  },
-];
-let nextId = 6;
+// Etapa 10: utilizator demo fix. În Etapa 11 este înlocuit cu id-ul din token.
+const DEMO_USER_ID = 1;
 
-// Validează :id și găsește elementul, sau răspunde cu 400 / 404
-function gasesteIndex(req, res) {
+// JOIN cu categorii, ca răspunsul să conțină și numele categoriei
+const SELECT_PROIECT = `
+  SELECT p.id, p.titlu, p.gata, p.eticheta, p.categorie_id,
+         c.nume AS categorie_nume, p.descriere, p.locatie, p.data, p.created_at
+  FROM proiecte p
+  LEFT JOIN categorii c ON c.id = p.categorie_id
+`;
+
+// MariaDB întoarce BOOLEAN ca 0 sau 1
+function mapProiect(row) {
+  return { ...row, gata: Boolean(row.gata) };
+}
+
+async function getProiect(id, userId) {
+  const [rows] = await pool.query(
+    `${SELECT_PROIECT} WHERE p.id = ? AND p.user_id = ?`,
+    [id, userId]
+  );
+  return rows.length ? mapProiect(rows[0]) : null;
+}
+
+// Validează :id și încarcă elementul, sau răspunde cu 400 / 404
+async function loadProiect(req, res) {
   const id = parseId(req.params.id);
   if (!id) {
     res.status(400).json({ error: "Id invalid" });
-    return -1;
+    return null;
   }
-  const index = proiecte.findIndex((p) => p.id === id);
-  if (index === -1) {
+  const proiect = await getProiect(id, DEMO_USER_ID);
+  if (!proiect) {
     res.status(404).json({ error: "Proiectul nu există" });
+    return null;
   }
-  return index;
+  return proiect;
 }
 
 // GET /proiecte
-router.get("/", (req, res) => {
-  res.json(proiecte);
+router.get("/", async (req, res) => {
+  const [rows] = await pool.query(
+    `${SELECT_PROIECT} WHERE p.user_id = ? ORDER BY p.gata ASC, p.created_at DESC, p.id DESC`,
+    [DEMO_USER_ID]
+  );
+  res.json(rows.map(mapProiect));
 });
 
 // GET /proiecte/:id
-router.get("/:id", (req, res) => {
-  const index = gasesteIndex(req, res);
-  if (index === -1) return;
-  res.json(proiecte[index]);
+router.get("/:id", async (req, res) => {
+  const proiect = await loadProiect(req, res);
+  if (proiect) res.json(proiect);
 });
 
 // POST /proiecte
-router.post("/", (req, res) => {
+router.post("/", async (req, res) => {
   const { erori, date } = valideazaProiect(req.body ?? {});
   if (erori.length > 0) {
     return res.status(400).json({ error: erori.join("; ") });
   }
-  const proiect = { id: nextId++, ...date };
-  proiecte.push(proiect);
-  res.status(201).json(proiect);
+
+  // Semnele de întrebare țin datele în afara textului SQL: fără SQL injection
+  const [result] = await pool.query(
+    `INSERT INTO proiecte (user_id, categorie_id, titlu, gata, eticheta, descriere, locatie, data)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
+      DEMO_USER_ID,
+      date.categorie_id,
+      date.titlu,
+      date.gata,
+      date.eticheta,
+      date.descriere ?? null,
+      date.locatie ?? null,
+      date.data ?? null,
+    ]
+  );
+  res.status(201).json(await getProiect(result.insertId, DEMO_USER_ID));
 });
 
 // PATCH /proiecte/:id (modificare parțială)
-router.patch("/:id", (req, res) => {
-  const index = gasesteIndex(req, res);
-  if (index === -1) return;
+router.patch("/:id", async (req, res) => {
+  const proiect = await loadProiect(req, res);
+  if (!proiect) return;
+
   const { erori, date } = valideazaProiect(req.body ?? {}, { partial: true });
   if (erori.length > 0) {
     return res.status(400).json({ error: erori.join("; ") });
   }
-  proiecte[index] = { ...proiecte[index], ...date };
-  res.json(proiecte[index]);
+
+  const coloane = Object.keys(date); // doar câmpurile acceptate de valideazaProiect
+  if (coloane.length === 0) {
+    return res.status(400).json({ error: "Nimic de actualizat" });
+  }
+
+  const set = coloane.map((col) => `${col} = ?`).join(", ");
+  await pool.query(
+    `UPDATE proiecte SET ${set} WHERE id = ? AND user_id = ?`,
+    [...coloane.map((col) => date[col]), proiect.id, DEMO_USER_ID]
+  );
+  res.json(await getProiect(proiect.id, DEMO_USER_ID));
 });
 
 // DELETE /proiecte/:id
-router.delete("/:id", (req, res) => {
-  const index = gasesteIndex(req, res);
-  if (index === -1) return;
-  proiecte.splice(index, 1);
+router.delete("/:id", async (req, res) => {
+  const proiect = await loadProiect(req, res);
+  if (!proiect) return;
+
+  await pool.query("DELETE FROM proiecte WHERE id = ? AND user_id = ?", [
+    proiect.id,
+    DEMO_USER_ID,
+  ]);
   res.status(204).end();
 });
 

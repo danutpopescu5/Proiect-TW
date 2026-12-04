@@ -1,11 +1,18 @@
 import { useEffect, useState } from "react";
 import ProiectList from "../components/ProiectList.jsx";
 import ProiectForm from "../components/ProiectForm.jsx";
-import { createProiect, deleteProiect, fetchProiecte, updateProiect } from "../api.js";
+import {
+  createProiect,
+  deleteProiect,
+  fetchCategorii,
+  fetchProiecte,
+  updateProiect,
+} from "../api.js";
 import styles from "./ProiectePage.module.css";
 
 export default function ProiectePage() {
   const [proiecte, setProiecte] = useState([]);
+  const [categorii, setCategorii] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -13,8 +20,15 @@ export default function ProiectePage() {
     let ignore = false;
     async function load() {
       try {
-        const data = await fetchProiecte();
-        if (!ignore) setProiecte(data);
+        // cele două cereri pleacă în paralel
+        const [dateProiecte, dateCategorii] = await Promise.all([
+          fetchProiecte(),
+          fetchCategorii(),
+        ]);
+        if (!ignore) {
+          setProiecte(dateProiecte);
+          setCategorii(dateCategorii);
+        }
       } catch (err) {
         if (!ignore) setError(err.message);
       } finally {
@@ -29,7 +43,7 @@ export default function ProiectePage() {
 
   async function handleAdd(proiect) {
     const creat = await createProiect(proiect);
-    setProiecte((prev) => [...prev, creat]);
+    setProiecte((prev) => [creat, ...prev]); // cele mai noi primele, ca la server
   }
 
   async function handleToggle(id) {
@@ -58,7 +72,7 @@ export default function ProiectePage() {
     <div className={styles.grid}>
       <section className="panel">
         <h2>Adaugă proiect</h2>
-        <ProiectForm onAdd={handleAdd} />
+        <ProiectForm categorii={categorii} onSubmit={handleAdd} />
       </section>
 
       <section className="panel">

@@ -44,10 +44,22 @@ export function valideazaProiect(body, { partial = false } = {}) {
     date.gata = false;
   }
 
+  // null sau lipsă înseamnă fără categorie
+  if (!partial || body.categorie_id !== undefined) {
+    const c = body.categorie_id ?? null;
+    if (c !== null && (!Number.isInteger(c) || c <= 0)) {
+      erori.push("categorie_id trebuie să fie un id valid sau null");
+    } else {
+      date.categorie_id = c;
+    }
+  }
+
   // Câmpuri opționale afișate pe pagina de detaliu (lista albă)
   for (const camp of CAMPURI_OPTIONALE) {
     if (body[camp] !== undefined) {
-      if (typeof body[camp] !== "string") {
+      if (body[camp] === null) {
+        date[camp] = null;
+      } else if (typeof body[camp] !== "string") {
         erori.push(`${camp} trebuie să fie text`);
       } else {
         date[camp] = body[camp].trim();

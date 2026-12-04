@@ -3,6 +3,8 @@
   "title": "titlu",
   "done": "gata",
   "sample": {
-    "eticheta": "Drift"
-  }
+    "eticheta": "Drift",
+    "categorie_id": 1
+  },
+  "categories": "categorii"
 }

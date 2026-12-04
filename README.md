@@ -68,11 +68,23 @@ curl -s -w ' -> %{http_code}\n' http://localhost:3001/proiecte/999
 curl -s -w ' -> %{http_code}\n' -X DELETE http://localhost:3001/proiecte/6
 ```
 
+## Stage 10: MariaDB and full CRUD
+MariaDB runs in Docker. Data lives in three tables (`users`, `categorii`, `proiecte`), with foreign keys (`ON DELETE CASCADE` / `ON DELETE SET NULL`), parameterized queries, and a `LEFT JOIN` that brings the category name with every project. Full CRUD is completed with editing and deletion on the detail page.
+
+```bash
+cp .env.example .env
+cp backend/.env.example backend/.env
+docker compose up -d
+```
+
 ## How to run
 
 ```bash
-cd backend && npm install && npm run dev    # terminal 1, http://localhost:3001
-cd frontend && npm install && npm run dev   # terminal 2, http://localhost:5173
+cp .env.example .env                          # root (Docker MariaDB)
+cp backend/.env.example backend/.env          # backend DB credentials
+docker compose up -d                          # database, port 3306
+cd backend && npm install && npm run dev      # terminal 1, http://localhost:3001
+cd frontend && npm install && npm run dev     # terminal 2, http://localhost:5173
 ```
 
 Then open the address printed in the frontend terminal (`http://localhost:5173`).
@@ -87,7 +99,8 @@ Then open the address printed in the frontend terminal (`http://localhost:5173`)
 - [x] Stage 7: form and validation
 - [x] Stage 8: routing and detail page
 - [x] Stage 9: own backend with Express
-- [ ] Stage 10: MariaDB and full CRUD
+- [x] Stage 10: MariaDB and full CRUD
+- [ ] Stage 11: authentication with JWT
 
 ### Checklist Etapa 6
 
@@ -138,3 +151,4 @@ Then open the address printed in the frontend terminal (`http://localhost:5173`)
 - [Stage 7 AI Log](ai-log/etapa-07.md)
 - [Stage 8 AI Log](ai-log/etapa-08.md)
 - [Stage 9 AI Log](ai-log/etapa-09.md)
+- [Stage 10 AI Log](ai-log/etapa-10.md)

@@ -44,3 +44,14 @@
   text-decoration: line-through;
   color: var(--muted);
 }
+
+/* Etapa 10: eticheta categoriei, lângă badge-ul de etichetă */
+.categorie {
+  display: inline-block;
+  margin-left: 6px;
+  font-size: 0.75rem;
+  padding: 1px 8px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  color: var(--muted);
+}
