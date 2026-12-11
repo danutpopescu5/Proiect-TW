@@ -33,7 +33,7 @@ export default function Layout() {
       <header className={styles.header}>
         <div className={styles.inner}>
           <div className={styles.brand}>
-            <span className={styles.logo}>StudioDNG</span>
+            <h1 className={styles.logo}>StudioDNG</h1>
           </div>
           <div className={styles.controls}>
             <nav className={styles.nav} data-testid="nav">

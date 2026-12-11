@@ -80,6 +80,20 @@ docker compose up -d
 ## Stage 11: authentication
 Înregistrare și autentificare cu parole hash-uite și JWT. Fiecare proiect aparține unui utilizator, iar `user_id` provine întotdeauna din token, niciodată din corpul cererii. Conturi demo: `ana@studiodng.local` și `bogdan@studiodng.local`, parola `parola123`.
 
+### Checklist Etapa 11
+
+| ID | Cerință | Unde (permalink) | Cum se verifică |
+| :--- | :--- | :--- | :--- |
+| S11-R1 | înregistrarea creează cont; parola este salvată doar ca hash bcrypt | [`backend/src/routes/auth.js#L26-L54`](https://github.com/danutpopescu5/Proiect-TW/blob/a8297e077035de6e567f627b867bb62887da2fde/backend/src/routes/auth.js#L26-L54) | `SELECT parola_hash FROM users` |
+| S11-R2 | autentificarea greșită răspunde `401` cu un mesaj care nu spune ce a fost greșit | [`backend/src/routes/auth.js#L56-L74`](https://github.com/danutpopescu5/Proiect-TW/blob/a8297e077035de6e567f627b867bb62887da2fde/backend/src/routes/auth.js#L56-L74) | parolă greșită, email inexistent |
+| S11-R3 | ruta protejată răspunde `401` fără token | [`backend/src/app.js#L24`](https://github.com/danutpopescu5/Proiect-TW/blob/a8297e077035de6e567f627b867bb62887da2fde/backend/src/app.js#L24), [`backend/src/middleware/auth.js#L4-L20`](https://github.com/danutpopescu5/Proiect-TW/blob/a8297e077035de6e567f627b867bb62887da2fde/backend/src/middleware/auth.js#L4-L20) | `curl` fără antet `Authorization` |
+| S11-R4 | doi utilizatori văd liste diferite | [`backend/src/routes/proiecte.js#L47-L53`](https://github.com/danutpopescu5/Proiect-TW/blob/a8297e077035de6e567f627b867bb62887da2fde/backend/src/routes/proiecte.js#L47-L53) (`req.user.id`) | autentificare ca Ana, apoi ca Bogdan |
+| S11-R5 | elementul altui utilizator răspunde `404` la citire, modificare și ștergere | [`backend/src/routes/proiecte.js#L32-L44`](https://github.com/danutpopescu5/Proiect-TW/blob/a8297e077035de6e567f627b867bb62887da2fde/backend/src/routes/proiecte.js#L32-L44) (`loadProiect`) | `curl` cu token-ul Anei pe id-ul lui Bogdan |
+| S11-R6 | `user_id` provine doar din `req.user.id` | [`backend/src/routes/proiecte.js`](https://github.com/danutpopescu5/Proiect-TW/blob/a8297e077035de6e567f627b867bb62887da2fde/backend/src/routes/proiecte.js) | căutare după `DEMO_USER_ID`, `req.body.user_id` |
+| S11-R7 | reîncărcarea paginii păstrează sesiunea, butonul `Ieșire` o închide | [`frontend/src/auth/AuthContext.jsx#L11-L25`](https://github.com/danutpopescu5/Proiect-TW/blob/a8297e077035de6e567f627b867bb62887da2fde/frontend/src/auth/AuthContext.jsx#L11-L25) | refresh, apoi `Ieșire` |
+| S11-R8 | secțiune Stage 11 în README + jurnal AI | [`README.md#L80-L82`](https://github.com/danutpopescu5/Proiect-TW/blob/a8297e077035de6e567f627b867bb62887da2fde/README.md#L80-L82), [`ai-log/etapa-11.md`](https://github.com/danutpopescu5/Proiect-TW/blob/a8297e077035de6e567f627b867bb62887da2fde/ai-log/etapa-11.md) | citire |
+| S11-R9 | commit „Stage 11” publicat | [`commit a8297e0`](https://github.com/danutpopescu5/Proiect-TW/commit/a8297e077035de6e567f627b867bb62887da2fde) | istoric commit-uri |
+
 ## Cum se pornește aplicația
 
 ```bash
