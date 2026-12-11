@@ -1,4 +1,4 @@
--- Schema StudioDNG, Etapa 10
+-- Schema StudioDNG, Etapa 11
 -- Rulează automat la prima pornire a containerului de MariaDB
 -- (montat în /docker-entrypoint-initdb.d prin docker-compose.yml)
 
@@ -48,10 +48,22 @@ CREATE TABLE proiecte (
 -- Date inițiale
 INSERT INTO categorii (nume) VALUES ('Competiții'), ('Comercial'), ('Portofoliu');
 
--- Etapa 10: utilizator demo; autentificarea vine în Etapa 11 (parola nu este folosită încă)
-INSERT INTO users (id, nume, email, parola_hash)
-VALUES (1, 'Utilizator Demo', 'demo@studiodng.local', 'not-set-until-s11');
+-- Utilizatori demo, parola pentru amândoi: parola123 (hash bcrypt, cost 10)
+INSERT INTO users (id, nume, email, parola_hash) VALUES
+  (
+    1,
+    'Ana Demo',
+    'ana@studiodng.local',
+    '$2b$10$35DX828lYz047oKwbtqIueLexVFz6/fQqM2ymRMkxPLh8nAr4lkx2'
+  ),
+  (
+    2,
+    'Bogdan Demo',
+    'bogdan@studiodng.local',
+    '$2b$10$35DX828lYz047oKwbtqIueLexVFz6/fQqM2ymRMkxPLh8nAr4lkx2'
+  );
 
+-- Elemente diferite pentru fiecare utilizator, ca separarea datelor să se vadă
 INSERT INTO proiecte (user_id, categorie_id, titlu, gata, eticheta, descriere, locatie, data) VALUES
   (
     1,
@@ -84,7 +96,7 @@ INSERT INTO proiecte (user_id, categorie_id, titlu, gata, eticheta, descriere, l
     '5 Septembrie 2026'
   ),
   (
-    1,
+    2,
     2,
     'Formula Student Czech Republic',
     FALSE,
@@ -94,7 +106,7 @@ INSERT INTO proiecte (user_id, categorie_id, titlu, gata, eticheta, descriere, l
     '2-6 August 2026'
   ),
   (
-    1,
+    2,
     NULL,
     'Transilvania Motor Ring Trackday',
     TRUE,

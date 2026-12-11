@@ -4,8 +4,8 @@ import { parseId, valideazaProiect } from "../validation.js";
 
 const router = Router();
 
-// Etapa 10: utilizator demo fix. În Etapa 11 este înlocuit cu id-ul din token.
-const DEMO_USER_ID = 1;
+// Regula de proprietate: fiecare interogare filtrează după req.user.id,
+// adică după id-ul din token, niciodată după un user_id trimis de client.
 
 // JOIN cu categorii, ca răspunsul să conțină și numele categoriei
 const SELECT_PROIECT = `
@@ -35,7 +35,7 @@ async function loadProiect(req, res) {
     res.status(400).json({ error: "Id invalid" });
     return null;
   }
-  const proiect = await getProiect(id, DEMO_USER_ID);
+  const proiect = await getProiect(id, req.user.id);
   if (!proiect) {
     res.status(404).json({ error: "Proiectul nu există" });
     return null;
@@ -47,7 +47,7 @@ async function loadProiect(req, res) {
 router.get("/", async (req, res) => {
   const [rows] = await pool.query(
     `${SELECT_PROIECT} WHERE p.user_id = ? ORDER BY p.gata ASC, p.created_at DESC, p.id DESC`,
-    [DEMO_USER_ID]
+    [req.user.id]
   );
   res.json(rows.map(mapProiect));
 });
@@ -70,7 +70,7 @@ router.post("/", async (req, res) => {
     `INSERT INTO proiecte (user_id, categorie_id, titlu, gata, eticheta, descriere, locatie, data)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
     [
-      DEMO_USER_ID,
+      req.user.id,
       date.categorie_id,
       date.titlu,
       date.gata,
@@ -80,7 +80,7 @@ router.post("/", async (req, res) => {
       date.data ?? null,
     ]
   );
-  res.status(201).json(await getProiect(result.insertId, DEMO_USER_ID));
+  res.status(201).json(await getProiect(result.insertId, req.user.id));
 });
 
 // PATCH /proiecte/:id (modificare parțială)
@@ -101,9 +101,9 @@ router.patch("/:id", async (req, res) => {
   const set = coloane.map((col) => `${col} = ?`).join(", ");
   await pool.query(
     `UPDATE proiecte SET ${set} WHERE id = ? AND user_id = ?`,
-    [...coloane.map((col) => date[col]), proiect.id, DEMO_USER_ID]
+    [...coloane.map((col) => date[col]), proiect.id, req.user.id]
   );
-  res.json(await getProiect(proiect.id, DEMO_USER_ID));
+  res.json(await getProiect(proiect.id, req.user.id));
 });
 
 // DELETE /proiecte/:id
@@ -113,7 +113,7 @@ router.delete("/:id", async (req, res) => {
 
   await pool.query("DELETE FROM proiecte WHERE id = ? AND user_id = ?", [
     proiect.id,
-    DEMO_USER_ID,
+    req.user.id,
   ]);
   res.status(204).end();
 });
